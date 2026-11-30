@@ -1,0 +1,46 @@
+﻿# Sekrety: nigdy do repo
+.env
+.env.*
+!.env.example
+
+# Środowiska wirtualne
+.venv/
+.venv*/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Dane użytkownika i wygenerowane pliki
+sandbox_project/
+materials/
+rag_index/
+notes/
+
+# Frontend (Node / Vite / TypeScript)
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+frontend/release/
+frontend/backend-dist/
+frontend/build/
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.local
+
+# Edytor i system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
