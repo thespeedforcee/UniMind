@@ -1010,7 +1010,7 @@ export default function App() {
   return (
     <div className={`app-shell theme-${preferences.theme}`} data-theme={preferences.theme}>
       <header className="titlebar">
-        <div className="titlebar-brand"><img className="brand-logo" src="/unimind-logo.png" alt="" /><strong>UniMind</strong></div>
+        <div className="titlebar-brand"><img className="brand-logo" src="./unimind-logo.png" alt="" /><strong>UniMind</strong></div>
         <span className="titlebar-context">{page?.title ?? "My workspace"}</span>
         <button className="icon-button settings-trigger" type="button" title="Settings" aria-label="Settings" onClick={() => setSettingsOpen((open) => !open)}>⚙</button>
       </header>
