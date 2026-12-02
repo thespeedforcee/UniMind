@@ -14,7 +14,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
-    "desktop:package:win": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\package-windows.ps1"
+    "desktop:package:win": "node scripts/package-desktop.mjs --win",
+    "desktop:package:mac": "node scripts/package-desktop.mjs --mac",
+    "desktop:package:linux": "node scripts/package-desktop.mjs --linux"
   },
   "dependencies": {
     "@codemirror/lang-cpp": "^6.0.3",
@@ -60,13 +62,22 @@
     ],
     "extraResources": [
       {
-        "from": "backend-dist/UniMindBackend.exe",
-        "to": "backend/UniMindBackend.exe"
+        "from": "backend-dist",
+        "to": "backend"
       }
     ],
     "win": {
       "target": "nsis",
       "icon": "public/unimind-logo.ico"
+    },
+    "mac": {
+      "target": ["dmg", "zip"],
+      "category": "public.app-category.education"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Education",
+      "icon": "public/unimind-logo.png"
     },
     "nsis": {
       "oneClick": false,
