@@ -44,7 +44,8 @@ function startBackend() {
 
   const env = { ...process.env, ...dataDirectories };
   if (app.isPackaged) {
-    const executable = path.join(process.resourcesPath, "backend", "UniMindBackend.exe");
+    const executableName = process.platform === "win32" ? "UniMindBackend.exe" : "UniMindBackend";
+    const executable = path.join(process.resourcesPath, "backend", executableName);
     backendProcess = spawn(executable, [], { cwd: userData, env, windowsHide: true });
   } else {
     const python = process.env.PYTHON_EXECUTABLE || "python";
