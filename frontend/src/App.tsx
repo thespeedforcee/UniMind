@@ -11,6 +11,7 @@ import {
 import "./App.css";
 
 const CodeBlockEditor = lazy(() => import("./components/CodeBlockEditor"));
+const ApiSettingsPanel = lazy(() => import("./components/ApiSettingsPanel"));
 
 type PageKind = "folder" | "note" | "chat";
 type Theme = "light" | "navy" | "black";
@@ -1011,7 +1012,7 @@ export default function App() {
       <header className="titlebar">
         <div className="titlebar-brand"><img className="brand-logo" src="/unimind-logo.png" alt="" /><strong>UniMind</strong></div>
         <span className="titlebar-context">{page?.title ?? "My workspace"}</span>
-        <button className="icon-button settings-trigger" type="button" title="Ustawienia" onClick={() => setSettingsOpen((open) => !open)}>⚙</button>
+        <button className="icon-button settings-trigger" type="button" title="Settings" aria-label="Settings" onClick={() => setSettingsOpen((open) => !open)}>⚙</button>
       </header>
 
       <div className="workspace-grid" style={{ gridTemplateColumns: `${preferences.leftWidth}px 5px minmax(320px, 1fr) 5px ${preferences.rightWidth}px` }}>
@@ -1041,15 +1042,19 @@ export default function App() {
         <main className="main-panel">
           {settingsOpen && (
             <section className="settings-popover">
-              <div className="popover-heading">Wygląd i agent</div>
-              <label>Motyw
+              <div className="popover-heading">Settings</div>
+              <label>Appearance theme
                 <select value={preferences.theme} onChange={(event) => setPreferences((current) => ({ ...current, theme: event.target.value as Theme }))}>
-                  <option value="light">Jasny</option><option value="navy">Granatowy</option><option value="black">Czarny</option>
+                  <option value="light">Light</option><option value="navy">Navy</option><option value="black">Black</option>
                 </select>
               </label>
-              <label>Imię asystenta
+              <label>Assistant name
                 <input value={preferences.agentName} onChange={(event) => setPreferences((current) => ({ ...current, agentName: event.target.value }))} maxLength={32} />
               </label>
+              <div className="settings-section-heading">API configuration</div>
+              <Suspense fallback={<p className="api-settings-status">Loading API settings…</p>}>
+                <ApiSettingsPanel />
+              </Suspense>
             </section>
           )}
           {errorMsg && <div className="error-banner">⚠ {errorMsg}<button onClick={() => setErrorMsg(null)}>×</button></div>}

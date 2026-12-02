@@ -55,11 +55,10 @@ ollama pull qwen2.5:7b
 ollama pull nomic-embed-text
 ```
 
-If you are using the pre-built application, create a `.env` file in the UniMind data directory:
-
-- Windows: `%APPDATA%\unimind\.env`
-- macOS: `~/Library/Application Support/unimind/.env`
-- Linux: `~/.config/unimind/.env`
+If you are using the pre-built application, open **Settings → API configuration**
+to choose a provider and model and enter your API key. UniMind creates and updates
+the `.env` file in the application's user data directory automatically. Saved
+API keys are never displayed back in the form or added to the repository.
 
 Default Ollama configuration:
 
@@ -87,7 +86,7 @@ OPENROUTER_MODEL=your_model_id_here
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 ```
 
-When using OpenAI or OpenRouter, Ollama is still required for searching within added materials. Restart the application after modifying `.env`. Do not share your `.env` file or commit keys inside it to the repository.
+When using OpenAI or OpenRouter, Ollama is still required for searching within added materials. If you configure a development install by editing `.env` manually, restart the application after modifying it. Do not share your `.env` file or commit keys inside it to the repository.
 
 ## Running from Source
 

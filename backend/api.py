@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from dotenv import load_dotenv, set_key, unset_key
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -36,6 +37,9 @@ DEFAULT_WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
 NOTES_DIR.mkdir(parents=True, exist_ok=True)
 
 app_state: dict[str, Path] = {"workspace_dir": DEFAULT_WORKSPACE_DIR}
+ENV_FILE = Path.cwd() / ".env"
+ENV_FILE.touch(exist_ok=True)
+load_dotenv(ENV_FILE, override=True)
 
 rag_store = LocalRagStore(
     index_dir=RAG_INDEX_DIR,
@@ -88,8 +92,55 @@ class StudyGenerateRequest(BaseModel):
     count: int = Field(default=5, ge=1, le=15)
 
 
+class ApiSettingsUpdate(BaseModel):
+    provider: Literal["ollama", "openai", "openrouter"]
+    ollama_model: str = Field(max_length=200)
+    ollama_base_url: str = Field(max_length=2000)
+    ollama_embed_model: str = Field(max_length=200)
+    ollama_vision_model: str = Field(max_length=200)
+    openai_api_key: str = Field(default="", max_length=4000)
+    openai_model: str = Field(max_length=200)
+    openai_vision_model: str = Field(max_length=200)
+    openrouter_api_key: str = Field(default="", max_length=4000)
+    openrouter_model: str = Field(max_length=200)
+    openrouter_base_url: str = Field(max_length=2000)
+    openrouter_vision_model: str = Field(max_length=200)
+    clear_openai_api_key: bool = False
+    clear_openrouter_api_key: bool = False
+
+
 def _current_workspace() -> Path:
     return app_state["workspace_dir"]
+
+
+def _check_settings_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+    allowed_origins = {
+        None,
+        "null",
+        "file://",
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    }
+    if origin not in allowed_origins:
+        raise HTTPException(status_code=403, detail="Settings can only be changed from the UniMind app.")
+
+
+def _api_settings_response() -> dict[str, Any]:
+    return {
+        "provider": os.environ.get("LLM_PROVIDER", "ollama").strip().lower(),
+        "ollama_model": os.environ.get("OLLAMA_MODEL", "qwen2.5:7b"),
+        "ollama_base_url": os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
+        "ollama_embed_model": os.environ.get("OLLAMA_EMBED_MODEL", "nomic-embed-text"),
+        "ollama_vision_model": os.environ.get("OLLAMA_VISION_MODEL", ""),
+        "openai_model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+        "openai_vision_model": os.environ.get("OPENAI_VISION_MODEL", ""),
+        "openai_api_key_configured": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
+        "openrouter_model": os.environ.get("OPENROUTER_MODEL", ""),
+        "openrouter_base_url": os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
+        "openrouter_vision_model": os.environ.get("OPENROUTER_VISION_MODEL", ""),
+        "openrouter_api_key_configured": bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
+    }
 
 
 def _safe_note_path(note_id: str) -> Path:
@@ -109,6 +160,61 @@ def health() -> dict:
         "total_chunks": len(rag_store.records),
         "workspace": str(_current_workspace()),
     }
+
+
+@app.get("/settings/api")
+def get_api_settings(request: Request) -> dict[str, Any]:
+    _check_settings_origin(request)
+    return _api_settings_response()
+
+
+@app.put("/settings/api")
+def save_api_settings(req: ApiSettingsUpdate, request: Request) -> dict[str, Any]:
+    _check_settings_origin(request)
+    values = {
+        "LLM_PROVIDER": req.provider,
+        "OLLAMA_MODEL": req.ollama_model,
+        "OLLAMA_BASE_URL": req.ollama_base_url,
+        "OLLAMA_EMBED_MODEL": req.ollama_embed_model,
+        "OLLAMA_VISION_MODEL": req.ollama_vision_model,
+        "OPENAI_MODEL": req.openai_model,
+        "OPENAI_VISION_MODEL": req.openai_vision_model,
+        "OPENROUTER_MODEL": req.openrouter_model,
+        "OPENROUTER_BASE_URL": req.openrouter_base_url,
+        "OPENROUTER_VISION_MODEL": req.openrouter_vision_model,
+    }
+    secret_values = (req.openai_api_key, req.openrouter_api_key)
+    if any("\n" in value or "\r" in value for value in (*values.values(), *secret_values)):
+        raise HTTPException(status_code=400, detail="Settings values cannot contain line breaks.")
+
+    try:
+        for key, value in values.items():
+            set_key(str(ENV_FILE), key, value.strip(), quote_mode="always")
+            os.environ[key] = value.strip()
+
+        for key, value, should_clear in (
+            ("OPENAI_API_KEY", req.openai_api_key, req.clear_openai_api_key),
+            ("OPENROUTER_API_KEY", req.openrouter_api_key, req.clear_openrouter_api_key),
+        ):
+            if should_clear:
+                unset_key(str(ENV_FILE), key)
+                os.environ.pop(key, None)
+            elif value:
+                set_key(str(ENV_FILE), key, value, quote_mode="always")
+                os.environ[key] = value
+        if os.name != "nt":
+            ENV_FILE.chmod(0o600)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"Could not save API settings: {exc}") from exc
+
+    rag_store.ollama_base_url = req.ollama_base_url.strip().rstrip("/")
+    if rag_store.ollama_base_url.endswith("/v1"):
+        rag_store.ollama_base_url = rag_store.ollama_base_url[:-3]
+    rag_store.embed_model = req.ollama_embed_model.strip()
+    is_nomic = "nomic" in rag_store.embed_model.lower()
+    rag_store.doc_prefix = "search_document: " if is_nomic else ""
+    rag_store.query_prefix = "search_query: " if is_nomic else ""
+    return _api_settings_response()
 
 
 @app.post("/rag/upload")

@@ -24,6 +24,38 @@ export interface HealthResponse {
   workspace: string;
 }
 
+export interface ApiSettings {
+  provider: "ollama" | "openai" | "openrouter";
+  ollama_model: string;
+  ollama_base_url: string;
+  ollama_embed_model: string;
+  ollama_vision_model: string;
+  openai_model: string;
+  openai_vision_model: string;
+  openai_api_key_configured: boolean;
+  openrouter_model: string;
+  openrouter_base_url: string;
+  openrouter_vision_model: string;
+  openrouter_api_key_configured: boolean;
+}
+
+export interface ApiSettingsUpdate {
+  provider: ApiSettings["provider"];
+  ollama_model: string;
+  ollama_base_url: string;
+  ollama_embed_model: string;
+  ollama_vision_model: string;
+  openai_api_key: string;
+  openai_model: string;
+  openai_vision_model: string;
+  openrouter_api_key: string;
+  openrouter_model: string;
+  openrouter_base_url: string;
+  openrouter_vision_model: string;
+  clear_openai_api_key: boolean;
+  clear_openrouter_api_key: boolean;
+}
+
 export interface StickyNote {
   id: string;
   line?: number;
@@ -100,6 +132,25 @@ const API_BASE =
 export async function fetchHealth(): Promise<HealthResponse> {
   const res = await fetch(`${API_BASE}/health`);
   if (!res.ok) throw new Error("Nie udało się połączyć z backendem.");
+  return res.json();
+}
+
+export async function fetchApiSettings(): Promise<ApiSettings> {
+  const res = await fetch(`${API_BASE}/settings/api`);
+  if (!res.ok) throw new Error("Could not load API settings.");
+  return res.json();
+}
+
+export async function saveApiSettings(settings: ApiSettingsUpdate): Promise<ApiSettings> {
+  const res = await fetch(`${API_BASE}/settings/api`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.detail || "Could not save API settings.");
+  }
   return res.json();
 }
 
