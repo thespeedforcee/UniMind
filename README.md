@@ -1,78 +1,151 @@
 # UniMind
 
+UniMind is a local desktop application for learning and working with files. It features an AI chat, search across your materials, pages and notes with subpages, and an agent capable of creating files.
 
-A desktop app for studying and working with files: chat with an AI model, search across your materials (RAG), take notes, and use an agent that can create files and PDFs in its workspace.
+## Features
 
+- Nested pages, folders, and chats.
+- Text editor with `/` commands; `/help` opens the command guide.
+- Separate code blocks with language selection and syntax highlighting.
+- Emoji icons and page header images.
+- Adding PDF, TXT, and Markdown materials to search.
+- Local storage for pages, chats, and settings.
 
-## Requirements
+Data is not synced with the cloud. Pages, chats, and settings are stored locally; materials, the search index, and files created by the agent go into the application's data directory.
 
+## Installing the Pre-built Application
 
-- Windows 10/11, Python 3.10 or later, and Node.js LTS
-- Ollama with the `qwen2.5:7b` and `nomic-embed-text` models, or an OpenAI/OpenRouter API key for the chat model
+The pre-built installer does not require cloning the repository or installing Python or Node.js. To use AI features, you need Ollama or an OpenAI/OpenRouter API key. Searching through your own materials uses Ollama to generate embeddings.
 
-
-Ollama is also used to generate embeddings for RAG, even when the chat model runs through OpenAI or OpenRouter.
-
-
-## Running the desktop app in development mode
-
-
-1. Install Ollama, start it, and download the models:
-
-   ```powershell
-   ollama pull qwen2.5:7b
-   ollama pull nomic-embed-text
-   ```
+### Windows
 
 2. Copy `.env.example` to `.env` in the repository root and configure your chosen provider. Ollama is used by default. For OpenAI, set `LLM_PROVIDER=openai` and `OPENAI_API_KEY`. For OpenRouter, set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, and `OPENROUTER_MODEL`.
 
 3. Install the backend:
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r backend\requirements.txt
-   ```
+1. Download the `.dmg` file from the Releases section.
+2. Open the disk image and drag UniMind to the **Applications** folder.
+3. Launch the application from the **Applications** folder. If macOS blocks the unsigned app, use the **Open** context menu option or allow it to open in your security settings.
 
-4. Install the frontend and launch the app in its own window:
+### Linux
 
-   ```powershell
-   cd frontend
-   npm ci
-   npm run desktop:dev
-   ```
+`.deb` and `.AppImage` packages are available.
 
+For `.deb`:
 
-Electron starts the local backend with the app and shuts it down when you exit. The app opens in its own window rather than a browser. App data is stored in your user directory. In development mode, API keys are read from the `.env` file in the repository root.
+```bash
+sudo apt install ./UniMind*.deb
+```
 
+For `.AppImage`:
 
-## Windows installer
+```bash
+chmod +x UniMind*.AppImage
+./UniMind*.AppImage
+```
 
+## AI Configuration
 
-In PowerShell, from the `frontend` directory, run:
+By default, UniMind uses Ollama. Install Ollama from [ollama.com/download](https://ollama.com/download), start it, and pull the models:
 
+```bash
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+```
+
+If you are using the pre-built application, create a `.env` file in the UniMind data directory:
+
+- Windows: `%APPDATA%\unimind\.env`
+- macOS: `~/Library/Application Support/unimind/.env`
+- Linux: `~/.config/unimind/.env`
+
+Default Ollama configuration:
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_BASE_URL=http://localhost:11434/v1
+OLLAMA_EMBED_MODEL=nomic-embed-text
+```
+
+You can use OpenAI instead of Ollama for chat:
+
+```env
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your_key_here
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Or OpenRouter:
+
+```env
+LLM_PROVIDER=openrouter
+OPENROUTER_API_KEY=your_key_here
+OPENROUTER_MODEL=your_model_id_here
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+```
+
+When using OpenAI or OpenRouter, Ollama is still required for searching within added materials. Restart the application after modifying `.env`. Do not share your `.env` file or commit keys inside it to the repository.
+
+## Running from Source
+
+This mode is intended for developers working on the application. It requires Git, Python 3.10 or newer, and Node.js LTS.
+
+### Windows
+
+In PowerShell, inside the repository directory:
 
 ```powershell
+py -3.10 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend\requirements.txt
+```
+
+Copy `.env.example` to `.env` in the repository root directory and fill in your chosen AI configuration. Then:
+
+```powershell
+Set-Location frontend
+npm ci
+$env:PYTHON_EXECUTABLE = (Resolve-Path ..\.venv\Scripts\python.exe).Path
+npm run desktop:dev
+```
+
+### macOS and Linux
+
+In the terminal, inside the repository directory:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+cp .env.example .env
+```
+
+Fill in `.env`, then run the application:
+
+```bash
+cd frontend
+npm ci
+PYTHON_EXECUTABLE="$(cd .. && pwd)/.venv/bin/python" npm run desktop:dev
+```
+
+In development mode, Electron starts the local backend together with the application and shuts it down upon exit.
+
+## Building Installers
+
+The installer must be built on the operating system it is intended for. The script creates a native backend executable, so it does not support building macOS or Linux installers on Windows or vice versa.
+
+First, install the frontend and activate the Python environment described above. From the `frontend` directory, run:
+
+```bash
+npm ci
 npm run desktop:package:win
 ```
 
+Available commands:
 
-This command builds the backend into an executable and then creates a Windows installer with an icon in the Start menu and a desktop shortcut. The installer will be placed in `frontend\release`. After installation, launch the app from the UniMind icon—you do not need to start the backend or open a browser manually.
+- `npm run desktop:package:win` — Windows NSIS installer.
+- `npm run desktop:package:mac` — DMG and ZIP for macOS.
+- `npm run desktop:package:linux` — AppImage and DEB for Linux.
 
-
-For the installed version, put provider settings and API keys in the `.env` file at `%APPDATA%\UniMind`. Do not add API keys to the code or frontend files.
-
-
-## Interface features
-
-
-- A tree view for folders, notes, and chats; pages can be nested inside folders.
-- Three adjustable panels that adapt to the window size.
-- `/title`, `/note`, `/page`, `/chat`, and `/code` commands in the editor and chat.
-- Code blocks with language selection, three themes, and a customizable assistant name.
-- Response modes: use your files, your files and the internet, or the internet only.
-- Index PDF, TXT, and Markdown files. Scanned PDFs require OCR, which is not currently included.
-- Agent tools for listing and reading files, and creating files and PDFs.
-
-
-Notes, pages, chats, and preferences are currently stored locally in the Electron app. Materials, the RAG index, and files created by the agent are stored in the user data directory.
+The output can be found in `frontend/release`. Building installs the backend requirements and PyInstaller in the active Python environment.
