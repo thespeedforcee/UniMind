@@ -5,7 +5,7 @@
   "description": "Local desktop application for learning and working with files",
   "author": "thespeedforcee <linkowska.mania@gmail.com>",
   "type": "module",
-  "main": "electron/main.cjs",,
+  "main": "electron/main.cjs",
   "repository": {
     "type": "git",
     "url": "https://github.com/thespeedforcee/UniMind.git"
